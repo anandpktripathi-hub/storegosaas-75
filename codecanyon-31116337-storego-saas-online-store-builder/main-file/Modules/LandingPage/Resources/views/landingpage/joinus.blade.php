@@ -1,0 +1,137 @@
+@extends('layouts-1.admin')
+
+@php
+    $pageTitle = __('Landing Page');
+    $breadcrumbs = [
+        ['title' => __('Home'), 'url' => 'dashboard', 'active' => false],
+        ['title' => __('Landing Page'), 'active' => true]
+    ];
+
+    $settings = \Modules\LandingPage\Entities\LandingPageSetting::settings();
+    $logo=\App\Models\Utility::get_file('uploads/landing_page_image');
+    $site_settings = Utility::settings();
+@endphp
+
+@push('script-page')
+    <script>
+        document.getElementById('home_banner').onchange = function () {
+                var src = URL.createObjectURL(this.files[0])
+                document.getElementById('image').src = src
+            }
+            document.getElementById('home_logo').onchange = function () {
+                var src = URL.createObjectURL(this.files[0])
+                document.getElementById('image1').src = src
+            }
+    </script>
+@endpush
+
+@section('content')
+    <div class="flex flex-col lg:flex-row gap-6">
+
+        @include('landingpage::layouts.tab')
+
+        <div class="flex-1 space-y-8">
+            <x-card>
+                <x-form.index action="{{ route('join_us.store') }}" method="POST" enctype="multipart/form-data" class="needs-validation" novalidate>
+                    <x-card.header>
+                        <div class="flex flex-col flex-row justify-between items-center w-full">
+                            <x-card.title>{{ __('Join User') }}</x-card.title>
+            
+                            <div class="flex justify-center {{ isset($site_settings['SITE_RTL']) && $site_settings['SITE_RTL'] == 'on' ? 'text-start' : 'text-end' }}">
+                                <x-switch name="joinus_status" id="joinus_status" :checked="$settings['joinus_status'] == 'on'" />
+                            </div>
+                        </div>
+                    </x-card.header>
+            
+                    <x-card.content>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <x-label for="joinus_heading" class="mb-1.5">{{ __('Heading') }}</x-label>
+                                <x-input.input type="text" name="joinus_heading" id="joinus_heading" :value="$settings['joinus_heading'] ?? ''" placeholder="{{ __('Enter Heading') }}" />
+                            </div>
+                            <div>
+                                <x-label for="joinus_description" class="mb-1.5">{{ __('Description') }}</x-label>
+                                <x-input.input type="text" name="joinus_description" id="joinus_description" :value="$settings['joinus_description'] ?? ''" placeholder="{{ __('Enter Description') }}" />
+                            </div>
+                        </div>
+            
+                        <div class="mt-8 flex justify-end">
+                            <x-button.index type="submit" class="px-6">
+                                {{ __('Save Changes') }}
+                            </x-button.index>
+                        </div>
+                    </x-card.content>
+                </x-form.index>
+            </x-card>
+
+
+            <x-card>
+                <x-card.header>
+                    <div class="flex flex-col flex-row justify-between items-center w-full">
+                        <x-card.title>{{ __('Join Us User') }}</x-card.title>
+                    </div>
+                </x-card.header>
+        
+                <x-card.content>
+                    <div class="border rounded-md overflow-auto shadow-sm">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="bg-muted/50">
+                                    <th class="px-4 py-3 text-left font-medium">{{ __('Email') }}</th>
+                                    <th class="px-4 py-3 text-left font-medium">{{ __('Action') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y">
+                                @if (is_array($join_us) || is_object($join_us))
+                                    @forelse($join_us as $key => $value)
+                                        <tr>
+                                            <td class="px-4 py-3">{{ $value->email }}</td>
+                                            <td class="px-4 py-3 text-right">
+                                                <div class="flex justify-start gap-2">
+                                                    <x-dialog>
+                                                        <x-dialog.trigger>
+                                                            <x-tooltip.index>
+                                                                <x-tooltip.trigger>
+                                                                    <x-button.index type="button" variant="destructive" size="sm">
+                                                                        <x-icons name="trash" class="w-4 h-4" />
+                                                                    </x-button.index>
+                                                                </x-tooltip.trigger>
+                                                                <x-tooltip.content>{{ __('Delete') }}</x-tooltip.content>
+                                                            </x-tooltip.index>
+                                                        </x-dialog.trigger>
+                                                        <x-dialog.content>
+                                                            <x-dialog.header>
+                                                                <x-dialog.title>{{ __('Confirm Deletion') }}</x-dialog.title>
+                                                            </x-dialog.header>
+                                                            <div class="py-4">
+                                                                {{ __('Are you sure you want to delete this data? This action cannot be undone.') }}
+                                                            </div>
+                                                            <x-dialog.footer>
+                                                                <x-button.index type="button" @click="open = false" variant="outline">{{ __('Cancel') }}</x-button.index>
+                                                                <form method="POST" action="{{ route('join_us.destroy', $value->id) }}" id="delete-form-{{ $value->id }}">
+                                                                    @csrf
+                                                                    @method('DELETE')
+                                                                    <x-button.index type="submit" variant="destructive">{{ __('Yes, Delete') }}</x-button.index>
+                                                                </form>
+                                                            </x-dialog.footer>
+                                                        </x-dialog.content>
+                                                    </x-dialog>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="2" class="p-4 text-center text-muted-foreground">
+                                                {{ __('No records found') }}
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                @endif
+                            </tbody>
+                        </table>
+                    </div>
+                </x-card.content>
+            </x-card>
+        </div>
+    </div>
+@endsection
